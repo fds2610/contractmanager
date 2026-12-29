@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-29
+
+### Added
+- **Zahlungsart in der Vertragsliste**: „wird abgebucht“ bzw. „überweisen“ steht als zweite Zeile unter der Zahlweise. Ist die Liste schmal, steht sie mit dem Intervall unter dem Betrag
+- **Filter „Zahlungsart“**: wird abgebucht oder überweisen; die Auswahl wird wie die übrigen Filter gespeichert
+- **Erinnerungen im Kalender-Abo**: Erste und letzte Erinnerung erscheinen als eigene Ganztags-Termine. Beide sind standardmäßig an und lassen sich unter Einstellungen › Kalender-Abo einzeln abwählen
+
 ## [2.1.0] - 2026-12-29
 
 ### Added

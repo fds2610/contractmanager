@@ -20,6 +20,9 @@ export interface UserSettings {
 	backupKeep?: number
 	backupLastRun?: number
 	backupNextRun?: number
+	/** Show the first/final reminder as events in the calendar feed */
+	calendarReminderFirst?: boolean
+	calendarReminderFinal?: boolean
 	[key: string]: unknown
 }
 

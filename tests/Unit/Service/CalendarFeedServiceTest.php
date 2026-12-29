@@ -7,6 +7,7 @@ namespace OCA\NcVertragswerk\Tests\Unit\Service;
 use OCA\NcVertragswerk\Db\Contract;
 use OCA\NcVertragswerk\Service\CalendarFeedService;
 use OCA\NcVertragswerk\Service\ReminderService;
+use OCA\NcVertragswerk\Service\SettingsService;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IL10N;
 use PHPUnit\Framework\TestCase;
@@ -14,12 +15,14 @@ use PHPUnit\Framework\TestCase;
 class CalendarFeedServiceTest extends TestCase {
 
 	private ReminderService $reminderService;
+	private SettingsService $settingsService;
 	private ITimeFactory $timeFactory;
 	private CalendarFeedService $service;
 
 	protected function setUp(): void {
 		parent::setUp();
 		$this->reminderService = $this->createMock(ReminderService::class);
+		$this->settingsService = $this->createMock(SettingsService::class);
 		$this->timeFactory = $this->createMock(ITimeFactory::class);
 		$this->timeFactory->method('getDateTime')->willReturn(new \DateTime('2026-08-28T09:00:00+00:00'));
 
@@ -28,7 +31,7 @@ class CalendarFeedServiceTest extends TestCase {
 			fn (string $text, array $params = []): string => $params === [] ? $text : vsprintf($text, $params),
 		);
 
-		$this->service = new CalendarFeedService($this->reminderService, $this->timeFactory, $l10n);
+		$this->service = new CalendarFeedService($this->reminderService, $this->settingsService, $this->timeFactory, $l10n);
 	}
 
 	private function contract(int $id, string $name, string $type, ?string $vendor = null): Contract {
@@ -80,6 +83,47 @@ class CalendarFeedServiceTest extends TestCase {
 
 		$this->assertStringContainsString('SUMMARY:Vertragsende: Handy', $ics);
 		$this->assertStringContainsString('DTSTART;VALUE=DATE:20270315', $ics);
+	}
+
+	private function feedWithReminders(bool $first, bool $final): string {
+		$this->reminderService->method('getUpcomingDeadlinesForUser')->willReturn([
+			['contract' => $this->contract(11, 'Strom', Contract::TYPE_AUTO_RENEWAL, 'Stadtwerke'),
+				'deadline' => new \DateTime('2026-12-01')],
+		]);
+		$this->reminderService->method('getReminderDates')->willReturn([
+			'first' => new \DateTime('2026-11-17'),
+			'final' => new \DateTime('2026-11-28'),
+		]);
+		$this->settingsService->method('getUserCalendarReminderFirst')->with('alice')->willReturn($first);
+		$this->settingsService->method('getUserCalendarReminderFinal')->with('alice')->willReturn($final);
+
+		return $this->service->buildIcs('alice');
+	}
+
+	public function testRemindersAreSeparateAllDayEvents(): void {
+		$ics = $this->feedWithReminders(true, true);
+
+		$this->assertSame(3, substr_count($ics, 'BEGIN:VEVENT'));
+		$this->assertSame(3, substr_count($ics, 'END:VEVENT'));
+		$this->assertStringContainsString('UID:contract-11-deadline@nc_vertragswerk', $ics);
+		$this->assertStringContainsString("UID:contract-11-reminder-first@nc_vertragswerk\r\nDTSTAMP:20260828T090000Z\r\nDTSTART;VALUE=DATE:20261117\r\nSUMMARY:Erste Erinnerung: Strom\r\n", $ics);
+		$this->assertStringContainsString("UID:contract-11-reminder-final@nc_vertragswerk\r\nDTSTAMP:20260828T090000Z\r\nDTSTART;VALUE=DATE:20261128\r\nSUMMARY:Letzte Erinnerung: Strom\r\n", $ics);
+		$this->assertStringContainsString('DESCRIPTION:Kündigungsfrist: 01.12.2026\\nVertragspartner: Stadtwerke', $ics);
+	}
+
+	public function testEachReminderCanBeSwitchedOff(): void {
+		$ics = $this->feedWithReminders(false, true);
+
+		$this->assertStringNotContainsString('reminder-first', $ics);
+		$this->assertStringContainsString('reminder-final', $ics);
+		$this->assertStringContainsString('contract-11-deadline', $ics);
+	}
+
+	public function testWithoutRemindersOnlyTheDeadlineRemains(): void {
+		$ics = $this->feedWithReminders(false, false);
+
+		$this->assertSame(1, substr_count($ics, 'BEGIN:VEVENT'));
+		$this->assertStringContainsString('contract-11-deadline', $ics);
 	}
 
 	public function testSpecialCharactersAreEscaped(): void {

@@ -56,9 +56,11 @@
 		<div class="contract-list-item__cost">
 			{{ contract.cost ? formatCost(contract.cost, contract.currency) : '—' }}
 			<span v-if="contract.cost && perLabel" class="contract-list-item__per">{{ perLabel }}</span>
+			<span v-if="paymentMethod" class="contract-list-item__per">{{ paymentMethod }}</span>
 		</div>
 		<div class="contract-list-item__interval">
 			{{ paymentInterval || '—' }}
+			<span v-if="paymentMethod" class="contract-list-item__method" :title="paymentMethod">{{ paymentMethod }}</span>
 		</div>
 		<div class="contract-list-item__deadline">
 			<span v-if="deadlineLabel" class="contract-list-item__deadline-label">{{ deadlineLabel }}</span>
@@ -185,6 +187,7 @@ import { daysUntil, deadlineUrgency, intervalPerLabel, relativeDays, statusChip 
 import { DEFAULT_REMINDER_DAYS_1 } from '../utils/contractStatus'
 import { openDocumentInNewTab } from '../utils/documentUtils.js'
 import { intervalLabel, numberLines } from '../utils/contractMirror'
+import { paymentMethodLabel } from '../utils/paymentMethod'
 import { CONTRACT_DND_TYPE } from '../utils/categoryDrop'
 import { showSuccess, showError } from '@nextcloud/dialogs'
 
@@ -253,6 +256,9 @@ export default {
 		},
 		paymentInterval() {
 			return intervalLabel(this.contract.costInterval)
+		},
+		paymentMethod() {
+			return paymentMethodLabel(this.contract.paymentMethod)
 		},
 		// Value + semantics of the "Frist / Ende" column (#252): the shown date
 		// means different things per contract, so each row carries its own label.
@@ -446,6 +452,15 @@ export default {
 		white-space: nowrap;
 	}
 
+	&__method {
+		display: block;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		font-size: 12px;
+		line-height: 1.3;
+		color: var(--color-text-maxcontrast);
+	}
+
 	&__per {
 		display: none;
 		font-size: 12px;
@@ -504,7 +519,8 @@ export default {
 	}
 }
 
-/* No room for the column „Zahlweise": the interval moves below the amount. */
+/* No room for the column „Zahlweise": interval and payment
+   method move below the amount. */
 @container contract-list (max-width: 930px) {
 	.contract-list-item {
 		grid-template-columns: 32px minmax(0, 1fr) 170px 120px 130px 32px 96px;

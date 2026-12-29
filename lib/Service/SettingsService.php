@@ -59,6 +59,8 @@ class SettingsService {
 	private const KEY_BACKUP_LAST_SUCCESS = 'backup_last_success';
 
 	private const KEY_CALENDAR_FEED_TOKEN = 'calendar_feed_token';
+	private const KEY_CALENDAR_REMINDER_FIRST = 'calendar_reminder_first';
+	private const KEY_CALENDAR_REMINDER_FINAL = 'calendar_reminder_final';
 
 	public const BACKUP_INTERVAL_DAILY = 'daily';
 	public const BACKUP_INTERVAL_WEEKLY = 'weekly';
@@ -104,6 +106,7 @@ class SettingsService {
 	private const ALLOWED_STATUSES = ['planned', 'active', 'ending_soon', 'cancelled', 'ended'];
 	private const ALLOWED_CONTRACT_TYPES = ['', 'fixed', 'auto_renewal'];
 	private const ALLOWED_COST_INTERVALS = ['', 'weekly', 'monthly', 'quarterly', 'semi_annual', 'yearly', 'one_time'];
+	private const ALLOWED_PAYMENT_METHODS = ['', 'debit', 'transfer'];
 	private const ALLOWED_DEADLINE_WITHIN = [0, 30, 60, 90, 180];
 	private const DEFAULT_FILTERS = [
 		'vendor' => '',
@@ -112,6 +115,7 @@ class SettingsService {
 		'responsible' => '',
 		'deadlineWithin' => 0,
 		'costInterval' => '',
+		'paymentMethod' => '',
 		'minMonthlyCost' => null,
 		'ownerMissing' => false,
 		'areaId' => 0,
@@ -472,7 +476,7 @@ class SettingsService {
 	/**
 	 * Get filter preferences for a user
 	 *
-	 * @return array{vendor: string, statuses: string[], contractType: string, responsible: string, deadlineWithin: int, costInterval: string, minMonthlyCost: float|null, ownerMissing: bool, areaId: int}
+	 * @return array{vendor: string, statuses: string[], contractType: string, responsible: string, deadlineWithin: int, costInterval: string, paymentMethod: string, minMonthlyCost: float|null, ownerMissing: bool, areaId: int}
 	 */
 	public function getUserFilters(string $userId): array {
 		$json = $this->config->getUserValue(
@@ -507,7 +511,7 @@ class SettingsService {
 	}
 
 	/**
-	 * @return array{vendor: string, statuses: string[], contractType: string, responsible: string, deadlineWithin: int, costInterval: string, minMonthlyCost: float|null, ownerMissing: bool, areaId: int}
+	 * @return array{vendor: string, statuses: string[], contractType: string, responsible: string, deadlineWithin: int, costInterval: string, paymentMethod: string, minMonthlyCost: float|null, ownerMissing: bool, areaId: int}
 	 */
 	private function validateFilters(array $filters): array {
 		$minMonthlyCost = $filters['minMonthlyCost'] ?? null;
@@ -525,6 +529,9 @@ class SettingsService {
 				: 0,
 			'costInterval' => isset($filters['costInterval']) && in_array($filters['costInterval'], self::ALLOWED_COST_INTERVALS, true)
 				? $filters['costInterval']
+				: '',
+			'paymentMethod' => isset($filters['paymentMethod']) && in_array($filters['paymentMethod'], self::ALLOWED_PAYMENT_METHODS, true)
+				? $filters['paymentMethod']
 				: '',
 			'minMonthlyCost' => (is_int($minMonthlyCost) || is_float($minMonthlyCost)) && is_finite((float)$minMonthlyCost) && $minMonthlyCost >= 0
 				? round((float)$minMonthlyCost, 2)
@@ -771,6 +778,29 @@ class SettingsService {
 			$token
 		);
 		return $users[0] ?? null;
+	}
+
+	/**
+	 * Whether the calendar feed also contains the user's first reminder of each
+	 * contract as an event (default: on).
+	 */
+	public function getUserCalendarReminderFirst(string $userId): bool {
+		return $this->config->getUserValue($userId, Application::APP_ID, self::KEY_CALENDAR_REMINDER_FIRST, '1') === '1';
+	}
+
+	public function setUserCalendarReminderFirst(string $userId, bool $enabled): void {
+		$this->config->setUserValue($userId, Application::APP_ID, self::KEY_CALENDAR_REMINDER_FIRST, $enabled ? '1' : '0');
+	}
+
+	/**
+	 * Same as above for the final reminder (default: on).
+	 */
+	public function getUserCalendarReminderFinal(string $userId): bool {
+		return $this->config->getUserValue($userId, Application::APP_ID, self::KEY_CALENDAR_REMINDER_FINAL, '1') === '1';
+	}
+
+	public function setUserCalendarReminderFinal(string $userId, bool $enabled): void {
+		$this->config->setUserValue($userId, Application::APP_ID, self::KEY_CALENDAR_REMINDER_FINAL, $enabled ? '1' : '0');
 	}
 
 	// ========================================
