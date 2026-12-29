@@ -97,3 +97,26 @@ describe('ContractListItem im Papierkorb', () => {
 		expect(actionLabels(wrapper)).not.toContain('Wiederherstellen')
 	})
 })
+
+describe('ContractListItem: Spalte Zahlweise', () => {
+	beforeEach(() => {
+		setActivePinia(createPinia())
+	})
+
+	it('steht zwischen Kosten und Frist und zeigt das Zahlungsintervall', () => {
+		asUser(true)
+		const wrapper = mount(ContractListItem, { global, props: { contract: trashed({ deletedAt: null, cost: '120', costInterval: 'quarterly' }) } })
+
+		const interval = wrapper.find('.contract-list-item__interval')
+		expect(interval.text()).toBe('Quartalsweise')
+		expect(interval.element.previousElementSibling?.className).toBe('contract-list-item__cost')
+		expect(interval.element.nextElementSibling?.className).toBe('contract-list-item__deadline')
+	})
+
+	it('zeigt einen Strich ohne Zahlweise', () => {
+		asUser(true)
+		const wrapper = mount(ContractListItem, { global, props: { contract: trashed({ deletedAt: null, costInterval: null }) } })
+
+		expect(wrapper.find('.contract-list-item__interval').text()).toBe('—')
+	})
+})

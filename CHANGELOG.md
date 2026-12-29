@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-29
+
+### Added
+- **Zahlweise in der Vertragsliste**: Neue Spalte „Zahlweise“ zwischen „Kosten“ und „Frist / Ende“. Ist die Liste schmal (z. B. bei offener Seitenleiste), steht das Intervall wie bisher unter dem Betrag
+- **Filter „Zahlweise“**: Wöchentlich, Monatlich, Quartalsweise, Halbjährlich, Jährlich oder Einmalig; die Auswahl wird wie die übrigen Filter gespeichert
+
 ## [2.0.2] - 2026-11-17
 
 ### Changed

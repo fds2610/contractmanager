@@ -55,7 +55,10 @@
 		</div>
 		<div class="contract-list-item__cost">
 			{{ contract.cost ? formatCost(contract.cost, contract.currency) : '—' }}
-			<span v-if="contract.cost && intervalLabel" class="contract-list-item__interval">{{ intervalLabel }}</span>
+			<span v-if="contract.cost && perLabel" class="contract-list-item__per">{{ perLabel }}</span>
+		</div>
+		<div class="contract-list-item__interval">
+			{{ paymentInterval || '—' }}
 		</div>
 		<div class="contract-list-item__deadline">
 			<span v-if="deadlineLabel" class="contract-list-item__deadline-label">{{ deadlineLabel }}</span>
@@ -181,7 +184,7 @@ import { formatPeriod, getDeadlineInfo } from '../utils/periodUtils.js'
 import { daysUntil, deadlineUrgency, intervalPerLabel, relativeDays, statusChip } from '../utils/listDisplay'
 import { DEFAULT_REMINDER_DAYS_1 } from '../utils/contractStatus'
 import { openDocumentInNewTab } from '../utils/documentUtils.js'
-import { numberLines } from '../utils/contractMirror'
+import { intervalLabel, numberLines } from '../utils/contractMirror'
 import { CONTRACT_DND_TYPE } from '../utils/categoryDrop'
 import { showSuccess, showError } from '@nextcloud/dialogs'
 
@@ -244,8 +247,12 @@ export default {
 		chip() {
 			return statusChip(this.contract, this.defaultReminderDays)
 		},
-		intervalLabel() {
+		// „pro Monat" below the amount: only while the column „Zahlweise" is hidden.
+		perLabel() {
 			return intervalPerLabel(this.contract.costInterval)
+		},
+		paymentInterval() {
+			return intervalLabel(this.contract.costInterval)
 		},
 		// Value + semantics of the "Frist / Ende" column (#252): the shown date
 		// means different things per contract, so each row carries its own label.
@@ -364,7 +371,7 @@ export default {
 /* Shared column layout — MUST match .contract-list__thead in ContractList.vue */
 .contract-list-item {
 	display: grid;
-	grid-template-columns: 32px minmax(0, 1fr) 170px 120px 130px 32px 96px;
+	grid-template-columns: 32px minmax(0, 1fr) 170px 120px 110px 130px 32px 96px;
 	align-items: center;
 	gap: 12px;
 	padding: 0 4px 0 12px;
@@ -433,6 +440,14 @@ export default {
 	}
 
 	&__interval {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	&__per {
+		display: none;
 		font-size: 12px;
 		font-weight: 400;
 		color: var(--color-text-maxcontrast);
@@ -486,6 +501,21 @@ export default {
 	&:focus-within &__quick,
 	&--selected &__quick {
 		opacity: 1;
+	}
+}
+
+/* No room for the column „Zahlweise": the interval moves below the amount. */
+@container contract-list (max-width: 930px) {
+	.contract-list-item {
+		grid-template-columns: 32px minmax(0, 1fr) 170px 120px 130px 32px 96px;
+	}
+
+	.contract-list-item .contract-list-item__interval {
+		display: none;
+	}
+
+	.contract-list-item .contract-list-item__per {
+		display: inline;
 	}
 }
 

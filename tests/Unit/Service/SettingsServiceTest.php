@@ -449,6 +449,24 @@ class SettingsServiceTest extends TestCase {
 		$this->assertNull($stored['minMonthlyCost']);
 	}
 
+	public function testSetUserFiltersValidatesCostInterval(): void {
+		$stored = null;
+		$this->config->method('setUserValue')
+			->willReturnCallback(function ($user, $app, $key, $value) use (&$stored) {
+				$stored = json_decode($value, true);
+			});
+
+		foreach (['weekly', 'monthly', 'quarterly', 'semi_annual', 'yearly', 'one_time'] as $interval) {
+			$this->service->setUserFilters('testuser', ['costInterval' => $interval]);
+			$this->assertSame($interval, $stored['costInterval']);
+		}
+
+		$this->service->setUserFilters('testuser', ['costInterval' => 'daily']);
+		$this->assertSame('', $stored['costInterval']);
+		$this->service->setUserFilters('testuser', []);
+		$this->assertSame('', $stored['costInterval']);
+	}
+
 	public function testGetUserFiltersDefaultsNewFiltersForOldStoredValues(): void {
 		$this->config->method('getUserValue')
 			->willReturn(json_encode(['vendor' => 'Telekom', 'statuses' => ['active'], 'contractType' => '', 'responsible' => '']));
@@ -456,6 +474,7 @@ class SettingsServiceTest extends TestCase {
 		$filters = $this->service->getUserFilters('testuser');
 
 		$this->assertSame(0, $filters['deadlineWithin']);
+		$this->assertSame('', $filters['costInterval']);
 		$this->assertNull($filters['minMonthlyCost']);
 		$this->assertSame('Telekom', $filters['vendor']);
 	}
