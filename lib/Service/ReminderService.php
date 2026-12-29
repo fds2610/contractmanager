@@ -397,6 +397,24 @@ class ReminderService {
 	}
 
 	/**
+	 * The days on which a user is reminded about the given deadline, using the
+	 * same lead times and the same suppression rule as the notifications (see
+	 * shouldSendFinalReminder()). Feeds the reminder events in the calendar.
+	 *
+	 * @return array{first: DateTime, final?: DateTime}
+	 */
+	public function getReminderDates(Contract $contract, DateTime $deadline, string $userId): array {
+		$days1 = $this->getEffectiveDays1($contract, $userId);
+		$days2 = $this->getEffectiveDays2($userId);
+
+		$dates = ['first' => (clone $deadline)->modify("-{$days1} days")];
+		if ($days1 > $days2) {
+			$dates['final'] = (clone $deadline)->modify("-{$days2} days");
+		}
+		return $dates;
+	}
+
+	/**
 	 * Check if the first reminder should be sent to a recipient for this contract
 	 */
 	public function shouldSendFirstReminder(Contract $contract, string $userId): bool {

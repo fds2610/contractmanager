@@ -67,6 +67,8 @@ class SettingsController extends Controller {
 			'backupKeep' => $this->settingsService->getUserBackupKeep($this->userId),
 			'backupInterval' => $backupInterval,
 			'backupHour' => $this->settingsService->getUserBackupHour($this->userId),
+			'calendarReminderFirst' => $this->settingsService->getUserCalendarReminderFirst($this->userId),
+			'calendarReminderFinal' => $this->settingsService->getUserCalendarReminderFinal($this->userId),
 			// Actual time of the last snapshot (0 = never) and the next scheduled
 			// run, both as absolute Unix timestamps so the frontend just displays
 			// them without duplicating the interval math (#397).
@@ -105,6 +107,8 @@ class SettingsController extends Controller {
 		// -1 clears the fixed hour: Nextcloud turns a JSON null into the
 		// parameter default, so null cannot mean "remove" here (#399).
 		?int $backupHour = null,
+		?bool $calendarReminderFirst = null,
+		?bool $calendarReminderFinal = null,
 	): JSONResponse {
 		if ($this->userId === null) {
 			return new JSONResponse(['error' => $this->l->t('Nicht angemeldet')], 401);
@@ -153,6 +157,12 @@ class SettingsController extends Controller {
 		if ($backupHour !== null) {
 			$this->settingsService->setUserBackupHour($this->userId, $backupHour < 0 ? null : $backupHour);
 		}
+		if ($calendarReminderFirst !== null) {
+			$this->settingsService->setUserCalendarReminderFirst($this->userId, $calendarReminderFirst);
+		}
+		if ($calendarReminderFinal !== null) {
+			$this->settingsService->setUserCalendarReminderFinal($this->userId, $calendarReminderFinal);
+		}
 
 		$updatedInterval = $this->settingsService->getUserBackupInterval($this->userId);
 
@@ -171,6 +181,8 @@ class SettingsController extends Controller {
 			'backupKeep' => $this->settingsService->getUserBackupKeep($this->userId),
 			'backupInterval' => $updatedInterval,
 			'backupHour' => $this->settingsService->getUserBackupHour($this->userId),
+			'calendarReminderFirst' => $this->settingsService->getUserCalendarReminderFirst($this->userId),
+			'calendarReminderFinal' => $this->settingsService->getUserCalendarReminderFinal($this->userId),
 			// Changing the interval or hour moves the next scheduled run; return it so the
 			// UI can update "Nächste Sicherung" without a reload (#397).
 			'backupNextRun' => $this->nextBackupRun($this->userId, $updatedInterval),

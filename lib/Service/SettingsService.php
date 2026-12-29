@@ -59,6 +59,8 @@ class SettingsService {
 	private const KEY_BACKUP_LAST_SUCCESS = 'backup_last_success';
 
 	private const KEY_CALENDAR_FEED_TOKEN = 'calendar_feed_token';
+	private const KEY_CALENDAR_REMINDER_FIRST = 'calendar_reminder_first';
+	private const KEY_CALENDAR_REMINDER_FINAL = 'calendar_reminder_final';
 
 	public const BACKUP_INTERVAL_DAILY = 'daily';
 	public const BACKUP_INTERVAL_WEEKLY = 'weekly';
@@ -776,6 +778,29 @@ class SettingsService {
 			$token
 		);
 		return $users[0] ?? null;
+	}
+
+	/**
+	 * Whether the calendar feed also contains the user's first reminder of each
+	 * contract as an event (default: on).
+	 */
+	public function getUserCalendarReminderFirst(string $userId): bool {
+		return $this->config->getUserValue($userId, Application::APP_ID, self::KEY_CALENDAR_REMINDER_FIRST, '1') === '1';
+	}
+
+	public function setUserCalendarReminderFirst(string $userId, bool $enabled): void {
+		$this->config->setUserValue($userId, Application::APP_ID, self::KEY_CALENDAR_REMINDER_FIRST, $enabled ? '1' : '0');
+	}
+
+	/**
+	 * Same as above for the final reminder (default: on).
+	 */
+	public function getUserCalendarReminderFinal(string $userId): bool {
+		return $this->config->getUserValue($userId, Application::APP_ID, self::KEY_CALENDAR_REMINDER_FINAL, '1') === '1';
+	}
+
+	public function setUserCalendarReminderFinal(string $userId, bool $enabled): void {
+		$this->config->setUserValue($userId, Application::APP_ID, self::KEY_CALENDAR_REMINDER_FINAL, $enabled ? '1' : '0');
 	}
 
 	// ========================================

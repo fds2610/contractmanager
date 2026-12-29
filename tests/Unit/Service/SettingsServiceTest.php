@@ -234,6 +234,28 @@ class SettingsServiceTest extends TestCase {
 	// User Email Reminder Tests
 	// ========================================
 
+	public function testCalendarRemindersAreOnByDefaultAndCanBeSwitchedOff(): void {
+		$stored = [];
+		$this->config->method('getUserValue')
+			->willReturnCallback(function ($user, $app, $key, $default = '') use (&$stored) {
+				return $stored[$key] ?? $default;
+			});
+		$this->config->method('setUserValue')
+			->willReturnCallback(function ($user, $app, $key, $value) use (&$stored) {
+				$stored[$key] = $value;
+			});
+
+		$this->assertTrue($this->service->getUserCalendarReminderFirst('testuser'));
+		$this->assertTrue($this->service->getUserCalendarReminderFinal('testuser'));
+
+		$this->service->setUserCalendarReminderFirst('testuser', false);
+		$this->assertFalse($this->service->getUserCalendarReminderFirst('testuser'));
+		$this->assertTrue($this->service->getUserCalendarReminderFinal('testuser'));
+
+		$this->service->setUserCalendarReminderFinal('testuser', false);
+		$this->assertFalse($this->service->getUserCalendarReminderFinal('testuser'));
+	}
+
 	public function testGetUserEmailReminderReturnsFalseByDefault(): void {
 		$this->config->expects($this->once())
 			->method('getUserValue')

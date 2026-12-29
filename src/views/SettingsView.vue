@@ -306,6 +306,20 @@
 					<p class="settings-description">
 						{{ t('nc_vertragswerk', 'Abonnieren Sie Ihre Vertragsfristen als schreibgeschützten Kalender in der Nextcloud-Kalender-App. Pro Vertrag erscheint ein Ganztags-Termin an der Kündigungsfrist (bzw. dem Vertragsende). Enthalten sind nur die Verträge, für die Sie Erinnerungen erhalten – so läuft der Kalender nicht über.') }}
 					</p>
+					<div class="settings-item">
+						<label class="settings-label">{{ t('nc_vertragswerk', 'Erinnerungen im Kalender anzeigen') }}</label>
+						<NcCheckboxRadioSwitch v-model="calendarReminderFirst"
+							@update:model-value="onCalendarReminderChange('calendarReminderFirst', $event)">
+							{{ t('nc_vertragswerk', 'Erste Erinnerung') }}
+						</NcCheckboxRadioSwitch>
+						<NcCheckboxRadioSwitch v-model="calendarReminderFinal"
+							@update:model-value="onCalendarReminderChange('calendarReminderFinal', $event)">
+							{{ t('nc_vertragswerk', 'Letzte Erinnerung') }}
+						</NcCheckboxRadioSwitch>
+						<p class="settings-description">
+							{{ t('nc_vertragswerk', 'Zusätzlich erscheinen Ihre Erinnerungen als eigene Ganztags-Termine. Die Tage richten sich nach den Vorlaufzeiten für Ihre Erinnerungen.') }}
+						</p>
+					</div>
 					<template v-if="calendarFeedUrl">
 						<div class="settings-item">
 							<label class="settings-label">{{ t('nc_vertragswerk', 'Abo-URL') }}</label>
@@ -940,6 +954,8 @@ export default {
 			importPath: '',
 			importPreview: null,
 			calendarFeedUrl: '',
+			calendarReminderFirst: true,
+			calendarReminderFinal: true,
 			generatingCalendarFeed: false,
 			savingAi: false,
 			adminSettings: {
@@ -1143,6 +1159,8 @@ export default {
 				this.backupLastRun = settings.backupLastRun || 0
 				this.backupNextRun = settings.backupNextRun || 0
 				this.calendarFeedUrl = settings.calendarFeedUrl || ''
+				this.calendarReminderFirst = settings.calendarReminderFirst !== false
+				this.calendarReminderFinal = settings.calendarReminderFinal !== false
 			} catch (error) {
 				console.error('Failed to load user settings:', error)
 			}
@@ -1159,6 +1177,17 @@ export default {
 				showError(t('nc_vertragswerk', 'Fehler beim Speichern'))
 			} finally {
 				this.generatingCalendarFeed = false
+			}
+		},
+
+		async onCalendarReminderChange(field, value) {
+			try {
+				await SettingsService.updateUserSettings({ [field]: value })
+				showSuccess(t('nc_vertragswerk', 'Einstellung gespeichert'))
+			} catch (error) {
+				console.error('Failed to save calendar reminder setting:', error)
+				showError(t('nc_vertragswerk', 'Fehler beim Speichern'))
+				this[field] = !value
 			}
 		},
 

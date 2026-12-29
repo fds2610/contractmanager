@@ -1,4 +1,38 @@
 {
+	"2.2.0": [
+		{
+			"title": {
+				"de": "Erinnerungen im Kalender-Abo",
+				"en": "Reminders in the calendar subscription"
+			},
+			"text": {
+				"de": "Ihr abonnierter Kalender zeigt neben den Fristen jetzt auch die erste und die letzte Erinnerung als eigene Termine. Beide lassen sich einzeln abwählen.",
+				"en": "In addition to the deadlines, your subscribed calendar now shows the first and the final reminder as separate events. Each can be switched off individually."
+			},
+			"icon": "bell-ring",
+			"where": {
+				"de": "Einstellungen › Kalender-Abo",
+				"en": "Settings › Calendar subscription"
+			},
+			"plus": false
+		},
+		{
+			"title": {
+				"de": "Zahlungsart in der Vertragsliste",
+				"en": "Payment method in the contract list"
+			},
+			"text": {
+				"de": "Unter der Zahlweise steht jetzt, ob ein Vertrag abgebucht wird oder Sie überweisen. Mit dem neuen Filter „Zahlungsart“ zeigen Sie nur die einen oder die anderen an.",
+				"en": "Below the payment frequency you now see whether a contract is debited or paid by transfer. The new “Payment method” filter shows only one or the other."
+			},
+			"icon": "calendar",
+			"where": {
+				"de": "Vertragsliste",
+				"en": "Contract list"
+			},
+			"plus": false
+		}
+	],
 	"2.1.0": [
 		{
 			"title": {

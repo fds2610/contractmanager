@@ -11,12 +11,13 @@ use OCP\IL10N;
 /**
  * Builds a read-only iCalendar (RFC 5545) feed of a user's upcoming contract
  * deadlines, so they can subscribe to it in the Nextcloud Calendar app and see
- * the dates they would be reminded about as a passive overview (#68).
+ * the dates they would be reminded about as a passive overview (#68). The
+ * reminders themselves appear as events too, unless the user switched them off.
  *
- * The feed is hand-rolled rather than pulling in sabre/vobject: an all-day
- * VEVENT per contract is simple, keeps the service dependency-free (and thus
- * unit-testable without NC's 3rdparty autoloader), and gives full control over
- * escaping and line folding.
+ * The feed is hand-rolled rather than pulling in sabre/vobject: a few all-day
+ * VEVENTs per contract are simple, it keeps the service dependency-free (and
+ * thus unit-testable without NC's 3rdparty autoloader), and gives full control
+ * over escaping and line folding.
  */
 class CalendarFeedService {
 
@@ -24,6 +25,7 @@ class CalendarFeedService {
 
 	public function __construct(
 		private ReminderService $reminderService,
+		private SettingsService $settingsService,
 		private ITimeFactory $timeFactory,
 		private IL10N $l10n,
 	) {
@@ -44,25 +46,40 @@ class CalendarFeedService {
 			'X-WR-CALNAME:' . $this->escape($this->l10n->t('VertragsWerk – Fristen')),
 		];
 
+		$showReminder = [
+			'first' => $this->settingsService->getUserCalendarReminderFirst($userId),
+			'final' => $this->settingsService->getUserCalendarReminderFinal($userId),
+		];
+
 		foreach ($this->reminderService->getUpcomingDeadlinesForUser($userId) as $entry) {
 			/** @var Contract $contract */
 			$contract = $entry['contract'];
 			/** @var \DateTime $deadline */
 			$deadline = $entry['deadline'];
+			$vendor = $this->vendorLine($contract);
 
-			$lines[] = 'BEGIN:VEVENT';
-			$lines[] = 'UID:contract-' . $contract->getId() . '-deadline@nc_vertragswerk';
-			$lines[] = 'DTSTAMP:' . $dtstamp;
-			// All-day event on the deadline date (VALUE=DATE, no time component).
-			$lines[] = 'DTSTART;VALUE=DATE:' . $deadline->format('Ymd');
-			$lines[] = 'SUMMARY:' . $this->escape($this->summary($contract));
-			$description = $this->description($contract);
-			if ($description !== '') {
-				$lines[] = 'DESCRIPTION:' . $this->escape($description);
+			array_push($lines, ...$this->event(
+				'contract-' . $contract->getId() . '-deadline',
+				$dtstamp,
+				$deadline,
+				$this->deadlineLabel($contract, $this->contractName($contract)),
+				$vendor,
+			));
+
+			foreach ($this->reminderService->getReminderDates($contract, $deadline, $userId) as $type => $date) {
+				if (!$showReminder[$type]) {
+					continue;
+				}
+				// The reminder event names the date it is about.
+				$description = $this->deadlineLabel($contract, $deadline->format('d.m.Y'));
+				array_push($lines, ...$this->event(
+					'contract-' . $contract->getId() . '-reminder-' . $type,
+					$dtstamp,
+					$date,
+					$this->reminderSummary($contract, $type),
+					$vendor === '' ? $description : $description . "\n" . $vendor,
+				));
 			}
-			// Passive marker — must not block free/busy time in the calendar.
-			$lines[] = 'TRANSP:TRANSPARENT';
-			$lines[] = 'END:VEVENT';
 		}
 
 		$lines[] = 'END:VCALENDAR';
@@ -71,19 +88,52 @@ class CalendarFeedService {
 	}
 
 	/**
-	 * Event title: the deadline kind plus the contract name. For auto-renewal
+	 * Content lines of one all-day event.
+	 *
+	 * @return string[]
+	 */
+	private function event(string $uid, string $dtstamp, \DateTime $date, string $summary, string $description): array {
+		$lines = [
+			'BEGIN:VEVENT',
+			'UID:' . $uid . '@nc_vertragswerk',
+			'DTSTAMP:' . $dtstamp,
+			// All-day event (VALUE=DATE, no time component).
+			'DTSTART;VALUE=DATE:' . $date->format('Ymd'),
+			'SUMMARY:' . $this->escape($summary),
+		];
+		if ($description !== '') {
+			$lines[] = 'DESCRIPTION:' . $this->escape($description);
+		}
+		// Passive marker — must not block free/busy time in the calendar.
+		$lines[] = 'TRANSP:TRANSPARENT';
+		$lines[] = 'END:VEVENT';
+		return $lines;
+	}
+
+	/**
+	 * The deadline kind plus a value (contract name or date). For auto-renewal
 	 * contracts the date is the cancellation deadline; for fixed-term ones it is
 	 * the contract end — matching exactly what the reminders are about.
 	 */
-	private function summary(Contract $contract): string {
-		$name = $contract->getName() !== '' ? $contract->getName() : $this->l10n->t('Vertrag');
+	private function deadlineLabel(Contract $contract, string $value): string {
 		if ($contract->getContractType() === 'auto_renewal') {
-			return $this->l10n->t('Kündigungsfrist: %s', [$name]);
+			return $this->l10n->t('Kündigungsfrist: %s', [$value]);
 		}
-		return $this->l10n->t('Vertragsende: %s', [$name]);
+		return $this->l10n->t('Vertragsende: %s', [$value]);
 	}
 
-	private function description(Contract $contract): string {
+	private function reminderSummary(Contract $contract, string $type): string {
+		$name = $this->contractName($contract);
+		return $type === 'final'
+			? $this->l10n->t('Letzte Erinnerung: %s', [$name])
+			: $this->l10n->t('Erste Erinnerung: %s', [$name]);
+	}
+
+	private function contractName(Contract $contract): string {
+		return $contract->getName() !== '' ? $contract->getName() : $this->l10n->t('Vertrag');
+	}
+
+	private function vendorLine(Contract $contract): string {
 		$vendor = $contract->getVendor();
 		if ($vendor !== null && $vendor !== '') {
 			return $this->l10n->t('Vertragspartner: %s', [$vendor]);

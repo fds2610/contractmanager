@@ -858,6 +858,33 @@ class ReminderServiceTest extends TestCase {
 		$this->assertSame([], $this->service->getUpcomingDeadlinesForUser('testuser'));
 	}
 
+	public function testGetReminderDatesUsesLeadTimes(): void {
+		$this->settingsService->method('getReminderDays1')->willReturn(14);
+		$this->settingsService->method('getReminderDays2')->willReturn(3);
+		$deadline = new DateTime('2026-12-01');
+		$contract = $this->createContract($deadline, '');
+
+		$dates = $this->service->getReminderDates($contract, $deadline, 'testuser');
+
+		$this->assertSame('2026-11-17', $dates['first']->format('Y-m-d'));
+		$this->assertSame('2026-11-28', $dates['final']->format('Y-m-d'));
+		$this->assertSame('2026-12-01', $deadline->format('Y-m-d'));
+	}
+
+	public function testGetReminderDatesOmitsRedundantFinalReminder(): void {
+		// Per-contract override of 2 days is later than the final reminder (3
+		// days): no final reminder is sent, so none may show in the calendar.
+		$this->settingsService->method('getReminderDays2')->willReturn(3);
+		$deadline = new DateTime('2026-12-01');
+		$contract = $this->createContract($deadline, '');
+		$contract->setReminderDays(2);
+
+		$dates = $this->service->getReminderDates($contract, $deadline, 'testuser');
+
+		$this->assertSame(['first'], array_keys($dates));
+		$this->assertSame('2026-11-29', $dates['first']->format('Y-m-d'));
+	}
+
 	private function createContract(
 		?DateTime $endDate,
 		string $cancellationPeriod,
