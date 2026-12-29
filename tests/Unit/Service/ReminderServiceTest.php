@@ -795,7 +795,7 @@ class ReminderServiceTest extends TestCase {
 	// ========================================
 
 	public function testGetUpcomingDeadlinesReturnsEligibleContractWithDeadline(): void {
-		$endDate = new DateTime('2026-12-01');
+		$endDate = new DateTime('+90 days midnight');
 		$contract = $this->createContract($endDate, '', 'fixed');
 		$contract->setId(1);
 
@@ -814,7 +814,7 @@ class ReminderServiceTest extends TestCase {
 	}
 
 	public function testGetUpcomingDeadlinesExcludesContractWithRemindersDisabled(): void {
-		$contract = $this->createContract(new DateTime('2026-12-01'), '', 'fixed');
+		$contract = $this->createContract(new DateTime('+90 days midnight'), '', 'fixed');
 		$contract->setId(1);
 		$contract->setReminderEnabled(0);
 
@@ -828,7 +828,7 @@ class ReminderServiceTest extends TestCase {
 	}
 
 	public function testGetUpcomingDeadlinesExcludesUserWithModeNone(): void {
-		$contract = $this->createContract(new DateTime('2026-12-01'), '', 'fixed');
+		$contract = $this->createContract(new DateTime('+90 days midnight'), '', 'fixed');
 		$contract->setId(1);
 
 		$this->contractMapper->method('findByStatus')->willReturn([$contract]);
