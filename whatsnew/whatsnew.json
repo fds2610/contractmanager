@@ -1,4 +1,22 @@
 {
+	"2.1.0": [
+		{
+			"title": {
+				"de": "Zahlweise in der Vertragsliste",
+				"en": "Payment frequency in the contract list"
+			},
+			"text": {
+				"de": "Die Liste hat eine eigene Spalte „Zahlweise“ zwischen Kosten und Frist. Mit dem neuen Filter „Zahlweise“ sehen Sie zum Beispiel nur jährlich bezahlte Verträge.",
+				"en": "The list has its own “Payment frequency” column between cost and deadline. With the new “Payment frequency” filter you can show, for example, only contracts paid yearly."
+			},
+			"icon": "calendar",
+			"where": {
+				"de": "Vertragsliste",
+				"en": "Contract list"
+			},
+			"plus": false
+		}
+	],
 	"2.0.2": [
 		{
 			"title": {

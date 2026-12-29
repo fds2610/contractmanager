@@ -1,3 +1,6 @@
+/** Must match SettingsService::ALLOWED_COST_INTERVALS; order of the choices in the filter. */
+export const COST_INTERVALS = ['weekly', 'monthly', 'quarterly', 'semi_annual', 'yearly', 'one_time']
+
 // Payments per month on average; a week is 52/12, not 4, or the yearly sum comes out ~8 % low.
 const MONTHLY_FACTOR: Record<string, number> = {
 	weekly: 52 / 12,

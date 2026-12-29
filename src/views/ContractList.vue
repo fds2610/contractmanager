@@ -109,6 +109,17 @@
 							:reduce="option => option.id"
 							input-id="filter-deadline-within"
 							@update:model-value="persistFilters" />
+						<NcSelect v-else-if="chip.key === 'interval'"
+							v-model="filterCostInterval"
+							:options="costIntervalOptions"
+							:placeholder="t('nc_vertragswerk', 'Zahlweise')"
+							:clearable="true"
+							:append-to-body="false"
+							label="label"
+							track-by="id"
+							:reduce="option => option.id"
+							input-id="filter-interval"
+							@update:model-value="persistFilters" />
 						<NcTextField v-else-if="chip.key === 'cost'"
 							v-model="filterMinMonthlyCostText"
 							class="filter-min-cost"
@@ -251,6 +262,7 @@
 				<span class="col-name">{{ t('nc_vertragswerk', 'Vertrag') }}</span>
 				<span class="col-status">{{ t('nc_vertragswerk', 'Status') }}</span>
 				<span class="col-cost">{{ t('nc_vertragswerk', 'Kosten') }}</span>
+				<span class="col-interval">{{ t('nc_vertragswerk', 'Zahlweise') }}</span>
 				<span class="col-deadline">{{ t('nc_vertragswerk', 'Frist / Ende') }}</span>
 				<span class="col-responsible" :title="t('nc_vertragswerk', 'Zuständig')">
 					<AccountIcon :size="18" />
@@ -333,14 +345,14 @@ import ContractListItem from '../components/ContractListItem.vue'
 import { getDeadlineInfo, getEffectiveEndDate } from '../utils/periodUtils.js'
 import { DEFAULT_REMINDER_DAYS_1, isEndingSoon, isPlanned } from '../utils/contractStatus'
 import { contractForDuplicate } from '../utils/contractDuplicate'
-import { hasMonthlyEquivalent, monthlyCost } from '../utils/costInterval'
+import { COST_INTERVALS, hasMonthlyEquivalent, monthlyCost } from '../utils/costInterval'
 import { normalizeCostInput } from '../utils/costFormat'
 import { DEADLINE_WITHIN_OPTIONS, hasMonthlyCostAtLeast, isDeadlineWithin } from '../utils/listFilters'
 import ContractForm from '../components/ContractForm.vue'
 import SettingsService from '../services/SettingsService'
 import ContactService from '../services/ContactService'
 import { getCurrentUser } from '@nextcloud/auth'
-import { buildMirrorSections } from '../utils/contractMirror'
+import { buildMirrorSections, intervalLabel } from '../utils/contractMirror'
 import { formatDate } from '../utils/dateUtils.js'
 import { showInfo, showError } from '@nextcloud/dialogs'
 import { useUiStore } from '../store/ui'
@@ -419,6 +431,7 @@ export default {
 			filterResponsible: filters.responsible || null,
 			filterAreaId: filters.areaId || null,
 			filterDeadlineWithin: filters.deadlineWithin || null,
+			filterCostInterval: filters.costInterval || null,
 			filterMinMonthlyCostText: typeof filters.minMonthlyCost === 'number' ? String(filters.minMonthlyCost) : '',
 			minMonthlyCostSaveTimer: null,
 			// Admin-only (#299): contracts whose effective owner no longer has
@@ -445,6 +458,7 @@ export default {
 				{ id: 'fixed', label: t('nc_vertragswerk', 'Festlaufzeit') },
 				{ id: 'auto_renewal', label: t('nc_vertragswerk', 'Automatische Verlängerung') },
 			],
+			costIntervalOptions: COST_INTERVALS.map(id => ({ id, label: intervalLabel(id) })),
 		}
 	},
 	computed: {
@@ -498,6 +512,7 @@ export default {
 			if (this.filterResponsible) return true
 			if (this.filterAreaId) return true
 			if (this.filterDeadlineWithin) return true
+			if (this.filterCostInterval) return true
 			if (this.filterMinMonthlyCost !== null) return true
 			if (this.filterOwnerMissing) return true
 			return false
@@ -648,6 +663,7 @@ export default {
 				chip('area', t('nc_vertragswerk', 'Kategorie'), this.filterAreaId ? optionLabel(this.areaFilterOptions, this.filterAreaId) : null),
 				chip('type', t('nc_vertragswerk', 'Befristung'), this.filterContractType ? optionLabel(this.contractTypeOptions, this.filterContractType) : null),
 				chip('deadline', t('nc_vertragswerk', 'Frist / Ende in'), this.filterDeadlineWithin ? t('nc_vertragswerk', '{days} Tagen', { days: this.filterDeadlineWithin }) : null),
+				chip('interval', t('nc_vertragswerk', 'Zahlweise'), this.filterCostInterval ? optionLabel(this.costIntervalOptions, this.filterCostInterval) : null),
 				chip('cost', t('nc_vertragswerk', 'Monatskosten ab'), cost),
 			]
 		},
@@ -736,6 +752,10 @@ export default {
 
 			if (this.filterDeadlineWithin) {
 				filtered = filtered.filter(c => isDeadlineWithin(c, this.filterDeadlineWithin))
+			}
+
+			if (this.filterCostInterval) {
+				filtered = filtered.filter(c => c.costInterval === this.filterCostInterval)
 			}
 
 			if (this.filterMinMonthlyCost !== null) {
@@ -1057,6 +1077,7 @@ export default {
 			case 'area': this.filterAreaId = null; break
 			case 'type': this.filterContractType = null; break
 			case 'deadline': this.filterDeadlineWithin = null; break
+			case 'interval': this.filterCostInterval = null; break
 			case 'cost': this.filterMinMonthlyCostText = ''; return
 			}
 			this.persistFilters()
@@ -1082,6 +1103,7 @@ export default {
 			this.filterResponsible = null
 			this.filterAreaId = null
 			this.filterDeadlineWithin = null
+			this.filterCostInterval = null
 			this.filterMinMonthlyCostText = ''
 			this.filterOwnerMissing = false
 			this.statusesBeforeEndingSoon = null
@@ -1103,6 +1125,7 @@ export default {
 						responsible: this.filterResponsible || '',
 						areaId: this.filterAreaId || 0,
 						deadlineWithin: this.filterDeadlineWithin || 0,
+						costInterval: this.filterCostInterval || '',
 						minMonthlyCost: this.filterMinMonthlyCost,
 					},
 				})
@@ -1169,7 +1192,7 @@ export default {
 
 	&__thead {
 		display: grid;
-		grid-template-columns: 32px minmax(0, 1fr) 170px 120px 130px 32px 96px;
+		grid-template-columns: 32px minmax(0, 1fr) 170px 120px 110px 130px 32px 96px;
 		gap: 12px;
 		align-items: center;
 		padding: 10px 4px 10px 12px;
@@ -1339,7 +1362,15 @@ export default {
 	}
 }
 
-/* Same breakpoint as ContractListItem.vue. */
+/* Same breakpoints as ContractListItem.vue. */
+@container contract-list (max-width: 930px) {
+	.contract-list__thead {
+		grid-template-columns: 32px minmax(0, 1fr) 170px 120px 130px 32px 96px;
+
+		.col-interval { display: none; }
+	}
+}
+
 @container contract-list (max-width: 800px) {
 	.contract-list__thead {
 		grid-template-columns: 32px minmax(0, 1fr) 132px 100px 108px 28px 40px;
