@@ -120,6 +120,17 @@
 							:reduce="option => option.id"
 							input-id="filter-interval"
 							@update:model-value="persistFilters" />
+						<NcSelect v-else-if="chip.key === 'method'"
+							v-model="filterPaymentMethod"
+							:options="paymentMethodFilterOptions"
+							:placeholder="t('nc_vertragswerk', 'Zahlungsart')"
+							:clearable="true"
+							:append-to-body="false"
+							label="label"
+							track-by="id"
+							:reduce="option => option.id"
+							input-id="filter-payment-method"
+							@update:model-value="persistFilters" />
 						<NcTextField v-else-if="chip.key === 'cost'"
 							v-model="filterMinMonthlyCostText"
 							class="filter-min-cost"
@@ -346,6 +357,7 @@ import { getDeadlineInfo, getEffectiveEndDate } from '../utils/periodUtils.js'
 import { DEFAULT_REMINDER_DAYS_1, isEndingSoon, isPlanned } from '../utils/contractStatus'
 import { contractForDuplicate } from '../utils/contractDuplicate'
 import { COST_INTERVALS, hasMonthlyEquivalent, monthlyCost } from '../utils/costInterval'
+import { paymentMethodOptions } from '../utils/paymentMethod'
 import { normalizeCostInput } from '../utils/costFormat'
 import { DEADLINE_WITHIN_OPTIONS, hasMonthlyCostAtLeast, isDeadlineWithin } from '../utils/listFilters'
 import ContractForm from '../components/ContractForm.vue'
@@ -432,6 +444,7 @@ export default {
 			filterAreaId: filters.areaId || null,
 			filterDeadlineWithin: filters.deadlineWithin || null,
 			filterCostInterval: filters.costInterval || null,
+			filterPaymentMethod: filters.paymentMethod || null,
 			filterMinMonthlyCostText: typeof filters.minMonthlyCost === 'number' ? String(filters.minMonthlyCost) : '',
 			minMonthlyCostSaveTimer: null,
 			// Admin-only (#299): contracts whose effective owner no longer has
@@ -459,6 +472,9 @@ export default {
 				{ id: 'auto_renewal', label: t('nc_vertragswerk', 'Automatische Verlängerung') },
 			],
 			costIntervalOptions: COST_INTERVALS.map(id => ({ id, label: intervalLabel(id) })),
+			paymentMethodFilterOptions: paymentMethodOptions()
+				.filter(o => o.value !== null)
+				.map(o => ({ id: o.value, label: o.label })),
 		}
 	},
 	computed: {
@@ -513,6 +529,7 @@ export default {
 			if (this.filterAreaId) return true
 			if (this.filterDeadlineWithin) return true
 			if (this.filterCostInterval) return true
+			if (this.filterPaymentMethod) return true
 			if (this.filterMinMonthlyCost !== null) return true
 			if (this.filterOwnerMissing) return true
 			return false
@@ -664,6 +681,7 @@ export default {
 				chip('type', t('nc_vertragswerk', 'Befristung'), this.filterContractType ? optionLabel(this.contractTypeOptions, this.filterContractType) : null),
 				chip('deadline', t('nc_vertragswerk', 'Frist / Ende in'), this.filterDeadlineWithin ? t('nc_vertragswerk', '{days} Tagen', { days: this.filterDeadlineWithin }) : null),
 				chip('interval', t('nc_vertragswerk', 'Zahlweise'), this.filterCostInterval ? optionLabel(this.costIntervalOptions, this.filterCostInterval) : null),
+				chip('method', t('nc_vertragswerk', 'Zahlungsart'), this.filterPaymentMethod ? optionLabel(this.paymentMethodFilterOptions, this.filterPaymentMethod) : null),
 				chip('cost', t('nc_vertragswerk', 'Monatskosten ab'), cost),
 			]
 		},
@@ -756,6 +774,10 @@ export default {
 
 			if (this.filterCostInterval) {
 				filtered = filtered.filter(c => c.costInterval === this.filterCostInterval)
+			}
+
+			if (this.filterPaymentMethod) {
+				filtered = filtered.filter(c => c.paymentMethod === this.filterPaymentMethod)
 			}
 
 			if (this.filterMinMonthlyCost !== null) {
@@ -1078,6 +1100,7 @@ export default {
 			case 'type': this.filterContractType = null; break
 			case 'deadline': this.filterDeadlineWithin = null; break
 			case 'interval': this.filterCostInterval = null; break
+			case 'method': this.filterPaymentMethod = null; break
 			case 'cost': this.filterMinMonthlyCostText = ''; return
 			}
 			this.persistFilters()
@@ -1104,6 +1127,7 @@ export default {
 			this.filterAreaId = null
 			this.filterDeadlineWithin = null
 			this.filterCostInterval = null
+			this.filterPaymentMethod = null
 			this.filterMinMonthlyCostText = ''
 			this.filterOwnerMissing = false
 			this.statusesBeforeEndingSoon = null
@@ -1126,6 +1150,7 @@ export default {
 						areaId: this.filterAreaId || 0,
 						deadlineWithin: this.filterDeadlineWithin || 0,
 						costInterval: this.filterCostInterval || '',
+						paymentMethod: this.filterPaymentMethod || '',
 						minMonthlyCost: this.filterMinMonthlyCost,
 					},
 				})

@@ -119,4 +119,20 @@ describe('ContractListItem: Spalte Zahlweise', () => {
 
 		expect(wrapper.find('.contract-list-item__interval').text()).toBe('—')
 	})
+
+	it('zeigt die Zahlungsart als zweite Zeile unter der Zahlweise', () => {
+		asUser(true)
+		const wrapper = mount(ContractListItem, { global, props: { contract: trashed({ deletedAt: null, costInterval: 'monthly', paymentMethod: 'debit' }) } })
+
+		const interval = wrapper.find('.contract-list-item__interval')
+		expect(interval.text()).toMatch(/^Monatlich\s*wird abgebucht$/)
+		expect(interval.find('.contract-list-item__method').text()).toBe('wird abgebucht')
+	})
+
+	it('laesst die zweite Zeile ohne Zahlungsart weg', () => {
+		asUser(true)
+		const wrapper = mount(ContractListItem, { global, props: { contract: trashed({ deletedAt: null, costInterval: 'monthly', paymentMethod: null }) } })
+
+		expect(wrapper.find('.contract-list-item__method').exists()).toBe(false)
+	})
 })

@@ -104,6 +104,7 @@ class SettingsService {
 	private const ALLOWED_STATUSES = ['planned', 'active', 'ending_soon', 'cancelled', 'ended'];
 	private const ALLOWED_CONTRACT_TYPES = ['', 'fixed', 'auto_renewal'];
 	private const ALLOWED_COST_INTERVALS = ['', 'weekly', 'monthly', 'quarterly', 'semi_annual', 'yearly', 'one_time'];
+	private const ALLOWED_PAYMENT_METHODS = ['', 'debit', 'transfer'];
 	private const ALLOWED_DEADLINE_WITHIN = [0, 30, 60, 90, 180];
 	private const DEFAULT_FILTERS = [
 		'vendor' => '',
@@ -112,6 +113,7 @@ class SettingsService {
 		'responsible' => '',
 		'deadlineWithin' => 0,
 		'costInterval' => '',
+		'paymentMethod' => '',
 		'minMonthlyCost' => null,
 		'ownerMissing' => false,
 		'areaId' => 0,
@@ -472,7 +474,7 @@ class SettingsService {
 	/**
 	 * Get filter preferences for a user
 	 *
-	 * @return array{vendor: string, statuses: string[], contractType: string, responsible: string, deadlineWithin: int, costInterval: string, minMonthlyCost: float|null, ownerMissing: bool, areaId: int}
+	 * @return array{vendor: string, statuses: string[], contractType: string, responsible: string, deadlineWithin: int, costInterval: string, paymentMethod: string, minMonthlyCost: float|null, ownerMissing: bool, areaId: int}
 	 */
 	public function getUserFilters(string $userId): array {
 		$json = $this->config->getUserValue(
@@ -507,7 +509,7 @@ class SettingsService {
 	}
 
 	/**
-	 * @return array{vendor: string, statuses: string[], contractType: string, responsible: string, deadlineWithin: int, costInterval: string, minMonthlyCost: float|null, ownerMissing: bool, areaId: int}
+	 * @return array{vendor: string, statuses: string[], contractType: string, responsible: string, deadlineWithin: int, costInterval: string, paymentMethod: string, minMonthlyCost: float|null, ownerMissing: bool, areaId: int}
 	 */
 	private function validateFilters(array $filters): array {
 		$minMonthlyCost = $filters['minMonthlyCost'] ?? null;
@@ -525,6 +527,9 @@ class SettingsService {
 				: 0,
 			'costInterval' => isset($filters['costInterval']) && in_array($filters['costInterval'], self::ALLOWED_COST_INTERVALS, true)
 				? $filters['costInterval']
+				: '',
+			'paymentMethod' => isset($filters['paymentMethod']) && in_array($filters['paymentMethod'], self::ALLOWED_PAYMENT_METHODS, true)
+				? $filters['paymentMethod']
 				: '',
 			'minMonthlyCost' => (is_int($minMonthlyCost) || is_float($minMonthlyCost)) && is_finite((float)$minMonthlyCost) && $minMonthlyCost >= 0
 				? round((float)$minMonthlyCost, 2)
